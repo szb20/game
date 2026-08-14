@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>绿潮围攻 · GREEN TIDE — 异世界塔防</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="scanlines"></div>
+  </div>
+
+  <!-- combat HUD -->
+  <div id="hud" class="hidden">
+    <div id="top-left">
+      <div id="wave-panel" class="hud-panel">
+        <div class="panel-title">波次 <span id="wave-num">01/05</span></div>
+        <div class="hud-row"><span class="label">哥布林</span><span id="wave-enemies" class="value">0</span></div>
+        <div class="hud-row"><span class="label">倒计时</span><span id="wave-timer" class="value">--</span></div>
+      </div>
+    </div>
+    <div id="top-right">
+      <div id="core-panel" class="hud-panel">
+        <div class="panel-title">村庄生机 <span id="core-pct">100%</span></div>
+        <div id="core-bar"><div id="core-bar-fill"></div></div>
+      </div>
+      <div id="gold-panel" class="hud-panel">
+        <span class="gold-icon">◆</span>
+        <span id="gold-value">300</span>
+      </div>
+    </div>
+    <div id="bottom-left" class="hud-panel">
+      <div id="hint-text">点击空地自由建造防御工事，守护村庄</div>
+      <div class="keys-hint">[1/2/3] 选择塔型 &nbsp;·&nbsp; [空格] 跳过倒计时 &nbsp;·&nbsp; [S] 加速 &nbsp;·&nbsp; [M] 静音</div>
+    </div>
+    <div id="bottom-right">
+      <button id="btn-speed" class="hud-btn" title="切换游戏速度">速度 ×1</button>
+      <button id="btn-mute" class="hud-btn" title="静音">音效 开</button>
+    </div>
+  </div>
+
+  <!-- countdown overlay -->
+  <div id="countdown-overlay" class="hidden">
+    <div id="countdown-ring"><span id="countdown-num">3</span></div>
+    <div id="countdown-label">哥布林正在逼近……</div>
+    <button id="btn-skip" class="hud-btn">提前迎战</button>
+  </div>
+
+  <!-- tower build / upgrade popup -->
+  <div id="build-panel" class="hidden">
+    <div id="build-head">
+      <span id="build-pad-name">北 · 01</span>
+      <button id="btn-close-build" class="icon-btn">×</button>
+    </div>
+    <div id="build-body"></div>
+  </div>
+
+  <!-- toasts -->
+  <div id="toasts"></div>
+
+  <!-- projected world overlays -->
+  <div id="hp-layer"></div>
+  <div id="float-layer"></div>
+
+  <!-- title screen -->
+  <div id="title-screen">
+    <div class="title-glow"></div>
+    <div class="title-kicker">异世界边境 · 美丽村庄保卫战</div>
+    <h1 class="title-main">绿潮围攻</h1>
+    <div class="title-en">GREEN TIDE // VILLAGE DEFENSE</div>
+    <div class="title-sub">哥布林大军从西边林地涌入，沿土路扑向村庄中心。<br>
+      在道路旁的空地自由部署箭塔、法师塔与巨弩塔，坚守 5 波进攻。<br>
+      击败哥布林换取金币升级工事，守护村庄的生机。</div>
+    <button id="btn-start" class="btn-primary">开始守卫</button>
+    <div class="title-legend">
+      <div><i class="sw cyan"></i>箭塔 <span>— 廉价连射</span></div>
+      <div><i class="sw magenta"></i>法师塔 <span>— 奥术迸裂</span></div>
+      <div><i class="sw orange"></i>巨弩塔 <span>— 远程贯穿</span></div>
+    </div>
+    <div class="title-foot">点击空地自由建造 · 点击防御塔升级 · 哥布林自动分波进攻</div>
+  </div>
+
+  <!-- end screen -->
+  <div id="end-screen" class="hidden">
+    <div id="end-badge" class="hidden"></div>
+    <div id="end-title"></div>
+    <div id="end-stats" class="hud-panel"></div>
+    <button id="btn-restart" class="btn-primary">重新守卫</button>
+  </div>
+
+  <script src="js/core/math.js"></script>
+  <script src="js/core/engine.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/game/config.js"></script>
+  <script src="js/game/game.js"></script>
+  <script src="js/game/models.js"></script>
+  <script src="js/ui/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
