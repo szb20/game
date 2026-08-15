@@ -37,6 +37,7 @@
     uniform float uAlpha;
     uniform sampler2D uTex;
     uniform float uUseTex;
+    uniform float uTexAlpha;
     varying vec3 vColor;
     varying vec3 vEmissive;
     varying vec2 vUV;
@@ -45,9 +46,14 @@
       vec3 n = normalize(vWorldNormal);
       float diff = max(dot(n, uLightDir), 0.0);
       vec3 base = vColor * uColorMul;
-      if (uUseTex > 0.5) base *= texture2D(uTex, vUV).rgb;
+      float alpha = uAlpha;
+      if (uUseTex > 0.5) {
+        vec4 t = texture2D(uTex, vUV);
+        base *= t.rgb;
+        if (uTexAlpha > 0.5) alpha *= t.a;
+      }
       vec3 col = base * (uAmbient + (1.0 - uAmbient) * diff) + vEmissive * uEmissiveMul;
-      gl_FragColor = vec4(col, uAlpha);
+      gl_FragColor = vec4(col, alpha);
     }`;
 
   const LINE_VS = `
@@ -312,7 +318,7 @@
     constructor(canvas) {
       this.canvas = canvas;
       const gl = canvas.getContext('webgl', {
-        antialias: true, alpha: true, depth: true, preserveDrawingBuffer: true,
+        antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true,
         powerPreference: 'high-performance'
       }) || canvas.getContext('experimental-webgl');
       if (!gl) throw new Error('WebGL not supported');
@@ -555,6 +561,7 @@
       gl.uniform1f(this.litU.uEmissiveMul, opts.emissiveMul === undefined ? 1 : opts.emissiveMul);
       gl.uniform1f(this.litU.uColorMul, opts.colorMul === undefined ? 1 : opts.colorMul);
       gl.uniform1f(this.litU.uAlpha, opts.alpha === undefined ? 1 : opts.alpha);
+      gl.uniform1f(this.litU.uTexAlpha, opts.texAlpha ? 1 : 0);
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
     }
 

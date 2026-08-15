@@ -50,6 +50,7 @@
       this.selectedPad = -1;
       this.selectedSpot = null;
       this.selectedTower = null;
+      this.hoverTile = null;
       this.icons = {};
 
       this._bindEvents();
@@ -213,7 +214,7 @@
       this.el.endScreen.classList.add('hidden');
       this.el.hud.classList.remove('hidden');
       this.closePanel();
-      this.el.hint.textContent = '点击空地自由建造防御工事，守护村庄';
+      this.el.hint.textContent = '点击草地格建造防御工事，守护村庄';
     }
 
     showEnd(victory, stats) {
@@ -350,6 +351,15 @@
       return { x: p0.x + (p1.x - p0.x) * t, z: p0.z + (p1.z - p0.z) * t };
     }
 
+    _tileReason(gx, gz) {
+      const B = C.BUILD;
+      if (Math.abs(gx) > B.maxCoord || Math.abs(gz) > B.maxCoord) return '超出了村庄范围';
+      if (this.game._pathDist(gx, gz) < B.minPathDist) return '这是哥布林的道路，不能建造';
+      if (Math.hypot(gx - C.CORE_POS.x, gz - C.CORE_POS.z) < B.minCoreDist) return '离村庄圣树太近';
+      if (C.OCCUPIED.some((o) => Math.abs(gx - o[0]) < 1.5 && Math.abs(gz - o[1]) < 1.5)) return '这里已经有建筑了';
+      return '这里无法建造';
+    }
+
     /* ---------------- canvas picking ---------------- */
     _onCanvasClick(e) {
       if (this.game.state !== 'wave' && this.game.state !== 'countdown') return;
@@ -367,8 +377,8 @@
       // 2. ground pick -> snap to build grid
       const w = this._unproject(mx, my);
       if (!w) { this.closePanel(); return; }
-      const gx = Math.round(w.x / C.BUILD.grid) * C.BUILD.grid;
-      const gz = Math.round(w.z / C.BUILD.grid) * C.BUILD.grid;
+      const gx = this.game.snapToGrid(w.x);
+      const gz = this.game.snapToGrid(w.z);
       if (this.game.canBuildAt(gx, gz)) {
         this.selectSpot(gx, gz);
         return;
@@ -376,39 +386,37 @@
       this.closePanel();
       const nearTower = this.game.towerAt(gx, gz, 1.2);
       if (!nearTower) {
-        const B = C.BUILD;
-        let reason = '这里无法建造防御工事';
-        if (this.game._pathDist(gx, gz) < B.minPathDist) reason = '道路太近，不能挡住哥布林的行军路线';
-        else if (Math.hypot(gx - C.CORE_POS.x, gz - C.CORE_POS.z) < B.minCoreDist) reason = '离村庄圣树太近';
-        else if (Math.abs(gx) > B.maxCoord || Math.abs(gz) > B.maxCoord) reason = '超出了村庄范围';
-        this.toast('warning', reason);
+        this.toast('warning', this._tileReason(gx, gz));
       }
     }
 
     _onCanvasMove(e) {
       // hover hint: tower / buildable ground
-      if (this.game.state !== 'wave' && this.game.state !== 'countdown') return;
+      if (this.game.state !== 'wave' && this.game.state !== 'countdown') {
+        this.hoverTile = null;
+        return;
+      }
       const rect = this.engine.canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
       for (const t of this.game.towers) {
         const p = this.project({ x: t.x, y: 1.2, z: t.z });
         if (!p) continue;
         if (Math.hypot(p.x - mx, p.y - my) < 46) {
+          this.hoverTile = null;
           this.el.hint.textContent = `${C.TOWERS[t.type].name} Lv.${t.level} — 点击升级`;
           return;
         }
       }
       const w = this._unproject(mx, my);
-      if (w) {
-        const gx = Math.round(w.x / C.BUILD.grid) * C.BUILD.grid;
-        const gz = Math.round(w.z / C.BUILD.grid) * C.BUILD.grid;
-        if (this.game.canBuildAt(gx, gz)) {
-          this.el.hint.textContent = `(${gx.toFixed(1)}, ${gz.toFixed(1)}) — 点击建造防御工事`;
-          return;
-        }
-      }
-      if (!this.selectedSpot && !this.selectedTower) {
-        this.el.hint.textContent = '点击空地自由建造防御工事，守护村庄';
+      if (!w) { this.hoverTile = null; return; }
+      const gx = this.game.snapToGrid(w.x);
+      const gz = this.game.snapToGrid(w.z);
+      const ok = this.game.canBuildAt(gx, gz);
+      this.hoverTile = { x: gx, z: gz, ok };
+      if (ok) {
+        this.el.hint.textContent = `(${gx.toFixed(1)}, ${gz.toFixed(1)}) — 点击建造防御工事`;
+      } else {
+        this.el.hint.textContent = this._tileReason(gx, gz);
       }
     }
 
@@ -474,7 +482,7 @@
         if (e.state !== 'alive') continue;
         if (e.hp >= e.maxHp) continue;
         if (hpi >= this.hpPool.length) break;
-        const p = this.project({ x: e.x, y: e.y + 1.35, z: e.z });
+        const p = this.project({ x: e.x, y: e.y + 0.9, z: e.z });
         if (!p) continue;
         const bar = this.hpPool[hpi++];
         bar.classList.remove('hidden');

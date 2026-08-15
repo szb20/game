@@ -34,37 +34,75 @@
   };
 
   /* ---------- layout ---------- */
-  C.MAP_HALF = 23;                 // deck spans -23..23
+  C.MAP_HALF = 18;                 // board spans -18..18
   C.CORE_POS = { x: 0, z: 0 };
   C.CORE_RADIUS = 2.3;
   C.CORE_MAX_HP = 150;
   C.PAD_RADIUS = 1.55;
 
-  // Recommended sentry spots (decorative only — towers can be built anywhere legal)
+  // Strategic high-angle camera (isometric-ish TD view).
+  C.CAMERA = {
+    elevation: 52 * Math.PI / 180,  // radians from the ground plane
+    distance: 70,
+    fov: 44 * Math.PI / 180,
+    targetY: 0.6
+  };
+
+  // Tile grid: 12x12 tiles, each 3 world units. Tower placement snaps to tile centers.
+  C.TILE = {
+    size: 3,
+    count: 12,
+    get center() {
+      const half = (C.TILE.count - 1) * C.TILE.size / 2;
+      return (i) => -half + i * C.TILE.size;
+    }
+  };
+
+  // Recommended sentry tiles (decorative markers only)
   C.PADS = [
-    { id: 'a', x: -6, z: -11, label: '哨位 A' },
-    { id: 'b', x: 0, z: -11, label: '哨位 B' },
-    { id: 'c', x: 4, z: 11, label: '哨位 C' },
-    { id: 'd', x: -7, z: 5, label: '哨位 D' }
+    { id: 'a', x: -4.5, z: -10.5, label: '哨位 A' },
+    { id: 'b', x: 1.5, z: 10.5, label: '哨位 B' },
+    { id: 'c', x: 10.5, z: 4.5, label: '哨位 C' },
+    { id: 'd', x: -13.5, z: -4.5, label: '哨位 D' }
   ];
 
   // Single enemy gate on the west side.
   C.GATES = {
-    WEST: { x: -19, z: 0 }
+    WEST: { x: -16.5, z: 1.5 }
   };
 
-  // Waypoint path (gate -> core). Enemies follow this exactly.
+  // Waypoint path along tile centers (gate -> core). Right-angle turns on the grid.
   C.PATHS = {
-    WEST: [[-19, 0], [-14, -8], [0, -8], [0, 8], [12, 8], [12, -3], [5, -3], [0, 0]]
+    WEST: [
+      [-16.5, 1.5], [-7.5, 1.5], [-7.5, -7.5],
+      [4.5, -7.5], [4.5, 7.5], [7.5, 7.5],
+      [7.5, -1.5], [1.5, -1.5], [0, 0]
+    ]
   };
 
-  /* ---------- free building rules ---------- */
+  // Decor that blocks building, listed as occupied tile centers (x, z).
+  C.OCCUPIED = [
+    // great tree occupies the center 3x3 (handled by minCoreDist too)
+    // cottages (2x2 tiles each)
+    [-13.5, -13.5], [-10.5, -13.5], [-13.5, -10.5], [-10.5, -10.5],
+    [10.5, -13.5], [13.5, -13.5], [10.5, -10.5], [13.5, -10.5],
+    [-13.5, 10.5], [-10.5, 10.5], [-13.5, 13.5], [-10.5, 13.5],
+    [13.5, 10.5], [16.5, 10.5], [13.5, 13.5], [16.5, 13.5],
+    [13.5, -4.5], [16.5, -4.5], [13.5, -1.5], [16.5, -1.5],
+    [-16.5, 4.5], [-13.5, 4.5], [-16.5, 7.5], [-13.5, 7.5],
+    // well
+    [-4.5, 12],
+    // corner trees
+    [-16.5, -16.5], [16.5, -16.5], [16.5, 16.5], [-16.5, 16.5]
+  ];
+
+  /* ---------- grid building rules ---------- */
   C.BUILD = {
-    grid: 0.75,          // placement snaps to this grid
-    minPathDist: 1.7,    // keep clear of the goblin road
+    grid: 3,             // tiles are 3 units; placement snaps to tile centers
+    minPathDist: 1.5,    // keep clear of the goblin road (half tile)
     minCoreDist: 3.5,    // keep clear of the great tree
-    minTowerDist: 2.0,   // spacing between towers
-    maxCoord: 21         // inside the map boundary
+    minTowerDist: 1.6,   // one tower per tile
+    maxCoord: 16.5       // inside the map boundary
   };
 
   /* ---------- towers ---------- */

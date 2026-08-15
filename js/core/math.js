@@ -121,13 +121,18 @@
   };
 
   // T * Rz * Rx * Ry * S in that order (yaw, then pitch, then roll).
+  // NOTE: the translation is applied in WORLD space after the rotation/scale
+  // block, so a rotated/scaled model stays exactly at (x, y, z).
   M.compose = (x, y, z, ry, rx, rz, sx, sy, sz) => {
     let m = M.m4();
+    m = M.m4scale(m, sx === undefined ? 1 : sx, sy === undefined ? 1 : sy, sz === undefined ? 1 : sz);
     m = M.m4rotY(m, ry);
     m = M.m4rotX(m, rx);
     m = M.m4rotZ(m, rz);
-    m = M.m4scale(m, sx === undefined ? 1 : sx, sy === undefined ? 1 : sy, sz === undefined ? 1 : sz);
-    return M.m4translate(m, x, y, z);
+    m[12] = x;
+    m[13] = y;
+    m[14] = z;
+    return m;
   };
 
   M.m4perspective = (fovy, aspect, near, far) => {

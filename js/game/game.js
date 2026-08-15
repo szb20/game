@@ -135,13 +135,23 @@
       return best;
     }
 
+    snapToGrid(v) {
+      const half = (C.TILE.count - 1) * C.TILE.size / 2;
+      const i = Math.round((v + half) / C.TILE.size);
+      return -half + i * C.TILE.size;
+    }
+
     canBuildAt(x, z) {
       const B = C.BUILD;
-      if (Math.abs(x) > B.maxCoord || Math.abs(z) > B.maxCoord) return false;
-      if (this._pathDist(x, z) < B.minPathDist) return false;
-      if (Math.hypot(x - C.CORE_POS.x, z - C.CORE_POS.z) < B.minCoreDist) return false;
+      const gx = this.snapToGrid(x), gz = this.snapToGrid(z);
+      if (Math.abs(gx) > B.maxCoord || Math.abs(gz) > B.maxCoord) return false;
+      if (this._pathDist(gx, gz) < B.minPathDist) return false;
+      if (Math.hypot(gx - C.CORE_POS.x, gz - C.CORE_POS.z) < B.minCoreDist) return false;
+      for (const occ of C.OCCUPIED) {
+        if (Math.abs(gx - occ[0]) < 1.5 && Math.abs(gz - occ[1]) < 1.5) return false;
+      }
       for (const t of this.towers) {
-        if (Math.hypot(x - t.x, z - t.z) < B.minTowerDist) return false;
+        if (Math.hypot(gx - t.x, gz - t.z) < B.minTowerDist) return false;
       }
       return true;
     }
@@ -150,7 +160,8 @@
       if (this.state !== 'wave' && this.state !== 'countdown') return false;
       const t = C.TOWERS[typeId];
       if (!t) return false;
-      if (!this.canBuildAt(x, z)) return false;
+      const gx = this.snapToGrid(x), gz = this.snapToGrid(z);
+      if (!this.canBuildAt(gx, gz)) return false;
       if (this.gold < t.cost) {
         this.toast('error', `金币不足：${t.name} 需要 ${t.cost}`);
         this.sfx('denied');
@@ -168,12 +179,12 @@
         recoil: 0,
         corePulse: 0,
         builtTime: this.time,
-        x, z
+        x: gx, z: gz
       };
       this.towers.push(tower);
       this.sfx('build');
       this.addRing(tower.x, tower.z, 1, 0.7, C.TOWERS[typeId].glow);
-      this.spawnBurst(tower.x, 1.2, tower.z, C.TOWERS[typeId].glow, 14, 0.5);
+      this.spawnBurst(tower.x, 1.2, tower.z, C.TOWERS[typeId].glow, 8, 0.35);
       return true;
     }
 
@@ -193,7 +204,7 @@
       this.upgradesDone++;
       this.sfx('upgrade');
       this.addRing(t.x, t.z, 1, 0.9, def.glow);
-      this.spawnBurst(t.x, 1.8, t.z, def.glow, 22, 0.8);
+      this.spawnBurst(t.x, 1.8, t.z, def.glow, 10, 0.5);
       this.addFloat(t.x, 3.4, t.z, `升级 Lv.${t.level}`, def.glow);
       return true;
     }
@@ -321,8 +332,8 @@
       const flash = def.glow;
       this.particles.push({
         center: [px, sy, pz], vel: [0, 0, 0],
-        size: 0.5, sizeEnd: 0.12, color: flash, alpha: 1,
-        life: 0.12, maxLife: 0.12, tex: 1
+        size: 0.28, sizeEnd: 0.08, color: flash, alpha: 0.9,
+        life: 0.09, maxLife: 0.09, tex: 0
       });
       this.sfx(def.id + 'Shot');
     }
@@ -355,12 +366,12 @@
         p.x += dx / dist * step;
         p.y += dy / dist * step;
         p.z += dz / dist * step;
-        // trail particles
-        if (Math.random() < 0.65) {
+        // subtle trail particles (no jitter, short-lived)
+        if (Math.random() < 0.3) {
           this.particles.push({
-            center: [p.x, p.y, p.z], vel: [(Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4],
-            size: 0.22, sizeEnd: 0.05, color: p.color, alpha: 0.85,
-            life: 0.18, maxLife: 0.18, tex: 1
+            center: [p.x, p.y, p.z], vel: [0, 0, 0],
+            size: 0.14, sizeEnd: 0.02, color: p.color, alpha: 0.45,
+            life: 0.14, maxLife: 0.14, tex: 0
           });
         }
       }
@@ -388,12 +399,12 @@
           p.target = next;
           p.pierce--;
           p.life = 3;
-          this.spawnBurst(p.x, p.y, p.z, p.color, 4, 0.25);
+          this.spawnBurst(p.x, p.y, p.z, p.color, 3, 0.2);
           return true;
         }
       }
       // impact fx
-      this.spawnBurst(p.x, p.y, p.z, p.color, 8, 0.35);
+      this.spawnBurst(p.x, p.y, p.z, p.color, 5, 0.28);
       this.addRing(p.x, p.z, 0.5, 0.28, p.color);
       return false;
     }
@@ -456,14 +467,8 @@
       const t = Math.min(e.t, 1);
       const x = M.lerp(x0, x1, t);
       const z = M.lerp(z0, z1, t);
-      let heading = Math.atan2(x1 - x0, z1 - z0);
-      let ox = 0, oz = 0;
-      if (e.type === 'agile') {
-        const off = Math.sin(e.wob) * 0.65;
-        ox = Math.cos(heading) * off;
-        oz = -Math.sin(heading) * off;
-      }
-      return { x: x + ox, z: z + oz, y: e.hoverY, heading };
+      const heading = Math.atan2(x1 - x0, z1 - z0);
+      return { x, z, y: e.hoverY, heading };
     }
 
     spawnEnemy(type, gate) {
@@ -477,8 +482,8 @@
         type, gate,
         seg: 0, t: 0,
         x: sx, z: sz,
-        y: type === 'tank' ? 0.42 : (type === 'drone' ? 0.8 : 1.2),
-        hoverY: type === 'tank' ? 0.42 : (type === 'drone' ? 0.8 : 1.2),
+        y: type === 'tank' ? 0.525 : (type === 'drone' ? 0.375 : 0.45),
+        hoverY: type === 'tank' ? 0.525 : (type === 'drone' ? 0.375 : 0.45),
         heading: 0,
         hp, maxHp: hp,
         speed,
@@ -493,7 +498,7 @@
       };
       this.enemies.push(enemy);
       this.addRing(sx, sz, 0.8, 0.55, def.glow);
-      this.spawnBurst(sx, enemy.y, sz, def.glow, 8, 0.4);
+      this.spawnBurst(sx, enemy.y, sz, def.glow, 5, 0.3);
       return enemy;
     }
 
@@ -504,8 +509,8 @@
       // small hit spark
       this.particles.push({
         center: [e.x, e.y + 0.4, e.z], vel: [0, 0.6, 0],
-        size: 0.3, sizeEnd: 0.06, color, alpha: 1,
-        life: 0.12, maxLife: 0.12, tex: 1
+        size: 0.2, sizeEnd: 0.04, color, alpha: 0.9,
+        life: 0.1, maxLife: 0.1, tex: 0
       });
       if (this.hitSfxCd <= 0) {
         this.sfx('hit');
@@ -522,7 +527,7 @@
       this.goldEarned += e.gold;
       this.kills[e.type]++;
       this.addFloat(e.x, e.y + 1.2, e.z, `+${e.gold}`, [0.3, 1, 0.6]);
-      this.spawnBurst(e.x, e.y, e.z, def.glow, e.type === 'tank' ? 26 : 14, e.type === 'tank' ? 2.4 : 1.2);
+      this.spawnBurst(e.x, e.y, e.z, def.glow, e.type === 'tank' ? 14 : 8, e.type === 'tank' ? 1.4 : 0.8);
       this.addRing(e.x, e.z, 0.8, e.type === 'tank' ? 0.9 : 0.5, def.glow);
       this.sfx('explosion', e.type === 'tank');
     }
